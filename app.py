@@ -363,6 +363,13 @@ async def final_submit(request: Request):
                 "share the spreadsheet with the service account as an Editor. "
                 "Your drafts have been kept; please try again."
             )
+            if isinstance(e, gspread.exceptions.APIError) and (
+                e.code == 429 or e.error.get("status") == "RESOURCE_EXHAUSTED"
+            ):
+                err = (
+                    "Google Sheets is busy. Your drafts have been kept. "
+                    "Please wait about a minute before trying again."
+                )
 
     assignments = get_round_room_assignments()
     observed_names = [obs["candidate"] for obs in observations]

@@ -108,6 +108,23 @@ class GoogleSheetsTests(unittest.TestCase):
             self.assertFalse(entry['submitted_to_sheets'])
             self.assertTrue(render.call_args.kwargs['context']['error_msg'])
 
+            for code, status in [(429, 'RESOURCE_EXHAUSTED'), (403, 'RESOURCE_EXHAUSTED')]:
+                response = Mock()
+                response.json.return_value = {'error': {
+                    'code': code, 'status': status, 'message': 'Quota exceeded',
+                }}
+                sheet.append_rows.side_effect = app.gspread.exceptions.APIError(response)
+                asyncio.run(app.final_submit(None))
+                self.assertFalse(entry['submitted_to_sheets'])
+                self.assertEqual(render.call_args.kwargs['context']['error_msg'],
+                                 'Google Sheets is busy. Your drafts have been kept. '
+                                 'Please wait about a minute before trying again.')
+
+            sheet.append_rows.side_effect = None
+            asyncio.run(app.final_submit(None))
+            self.assertTrue(entry['submitted_to_sheets'])
+            self.assertIsNone(render.call_args.kwargs['context']['error_msg'])
+
     def test_profstaff_saved_and_retained(self):
         from starlette.requests import Request
         request = Request({'type': 'http', 'method': 'POST', 'path': '/submit', 'headers': [], 'scheme': 'http', 'server': ('test', 80), 'router': app.app.router})

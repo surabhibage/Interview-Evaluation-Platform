@@ -1,4 +1,30 @@
 document.addEventListener("DOMContentLoaded", () => {
+    const finalSubmitForm = document.getElementById("finalSubmitForm");
+    if (finalSubmitForm) {
+        const button = finalSubmitForm.querySelector('button[type="submit"]');
+        const originalLabel = button.innerHTML;
+        let submitting = false;
+        finalSubmitForm.addEventListener("submit", (event) => {
+            // The inline confirmation runs first; cancellation leaves the button usable.
+            if (event.defaultPrevented) return;
+            if (submitting) {
+                event.preventDefault();
+                return;
+            }
+            submitting = true;
+            button.disabled = true;
+            button.textContent = "Submitting…";
+            button.setAttribute("aria-busy", "true");
+        });
+        // Restore the control if the browser returns to this page from its cache.
+        window.addEventListener("pageshow", () => {
+            submitting = false;
+            button.innerHTML = originalLabel;
+            button.disabled = Number(finalSubmitForm.dataset.pendingCount) === 0;
+            button.removeAttribute("aria-busy");
+        });
+    }
+
     // ── 1. STAR RATING WIDGETS WITH 0.5 SUPPORT ────────────────────────
     const starWidgets = document.querySelectorAll(".star-rating-widget");
 
